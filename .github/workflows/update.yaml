@@ -1,0 +1,82 @@
+name: Update Waza
+
+# Daily check for a new stable Waza release. When one exists, this workflow
+# verifies the hashes, opens a pull request with the default GITHUB_TOKEN, and
+# starts the CI workflow on the pull request branch with workflow_dispatch,
+# because events created with GITHUB_TOKEN do not start other workflows.
+# No personal access token and no GitHub App are used.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: update-waza
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - name: Check for a new release and verify hashes
+        id: update
+        run: scripts/update-waza.sh
+      - name: Open or reuse the update pull request
+        id: pr
+        if: steps.update.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.update.outputs.version }}
+        run: |
+          branch="update-waza-v${VERSION}"
+          open="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq 'length')"
+          if [ "$open" != "0" ]; then
+            echo "A pull request for $branch is already open; nothing to do."
+            echo "opened=false" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git switch -c "$branch"
+          git add source.json
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "chore: update waza to v${VERSION}"
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/${branch}"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+            --title "chore: update waza to v${VERSION}" \
+            --body "Automated update to https://github.com/microsoft/waza/releases/tag/v${VERSION}. The hashes were compared against the release's checksums.txt, the digests GitHub reports for the assets, and the downloaded binaries before this pull request was opened."
+          echo "opened=true" >>"$GITHUB_OUTPUT"
+          echo "branch=$branch" >>"$GITHUB_OUTPUT"
+      - name: Start CI on the update branch
+        if: steps.pr.outputs.opened == 'true'
+        env:
+          BRANCH: ${{ steps.pr.outputs.branch }}
+        run: gh workflow run ci.yaml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+      - name: Ask for auto-merge
+        if: steps.pr.outputs.opened == 'true'
+        env:
+          BRANCH: ${{ steps.pr.outputs.branch }}
+        run: |
+          # Auto-merge gives a CI gate only if main requires the CI checks, so
+          # ask for it only then. If the requirement is missing or cannot be
+          # read, leave the pull request for a person (fail closed).
+          if ! scripts/main-requires-checks.sh; then
+            echo "::notice::Auto-merge was not requested: main does not require the CI checks, or that could not be read. The pull request waits for a person."
+            exit 0
+          fi
+          # It also needs the repository setting "Allow auto-merge"; without it
+          # this step only prints a notice.
+          if ! gh pr merge "$BRANCH" --repo "$GITHUB_REPOSITORY" --auto --squash; then
+            echo "::notice::Auto-merge was not enabled (the repository setting may be off)."
+          fi
