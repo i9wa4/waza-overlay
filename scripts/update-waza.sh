@@ -21,12 +21,17 @@ set -euo pipefail
 repo="${WAZA_REPO:-microsoft/waza}"
 target="${WAZA_SOURCE_FILE:-source.json}"
 
-# Nix system -> upstream asset name.
-declare -A assets=(
-  [aarch64-darwin]=waza-darwin-arm64
-  [aarch64-linux]=waza-linux-arm64
-  [x86_64-linux]=waza-linux-amd64
-)
+# Nix system -> upstream asset name. A case statement instead of an
+# associative array, because shfmt reads the hyphens in array subscripts as
+# subtraction and rewrites them.
+asset_for() {
+  case "$1" in
+  aarch64-darwin) echo waza-darwin-arm64 ;;
+  aarch64-linux) echo waza-linux-arm64 ;;
+  x86_64-linux) echo waza-linux-amd64 ;;
+  *) return 1 ;;
+  esac
+}
 systems=(aarch64-darwin aarch64-linux x86_64-linux)
 
 die() {
@@ -71,7 +76,7 @@ gh release view "$tag" --repo "$repo" --json assets >"$tmp_dir/release.json"
 
 assets_json='{}'
 for system in "${systems[@]}"; do
-  asset="${assets[$system]}"
+  asset="$(asset_for "$system")"
 
   hex="$(awk -v asset="$asset" '$2 == asset { print $1 }' "$checksums")"
   [[ $hex =~ ^[0-9a-f]{64}$ ]] || die "no valid checksum for $asset in $repo $tag"
