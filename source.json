@@ -1,17 +1,17 @@
 {
-  "version": "0.42.7",
+  "version": "0.42.9",
   "assets": {
     "aarch64-darwin": {
       "asset": "waza-darwin-arm64",
-      "hash": "sha256-JRMq6e9KL9gISxJ8Amf/DpBQQZEd3vPBYZkH+oYzlzk="
+      "hash": "sha256-mn4jYjBp5kofu4TL1KBhDS0UakCunKIVYeG6xwBILR8="
     },
     "aarch64-linux": {
       "asset": "waza-linux-arm64",
-      "hash": "sha256-hHoogn+SvMIHfUuEqoeEZgYG5vEflwXfwvZizPibyqU="
+      "hash": "sha256-Vn1v66xJsqzS2Ef9KQD13SrpHYGxADtF2EyRuzt96qs="
     },
     "x86_64-linux": {
       "asset": "waza-linux-amd64",
-      "hash": "sha256-JrwCvAHhzYZ3P8hw0wi/jICJQdMn5kryHac9MwtQrv0="
+      "hash": "sha256-5jLngYbA3yIdfaSc/+mT6/iSUNk+5lumZhVCwS/Fxzc="
     }
   }
 }
