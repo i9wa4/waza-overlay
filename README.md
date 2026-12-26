@@ -34,9 +34,8 @@ allow the respective non-free licenses in the consuming nixpkgs configuration.
 - The update workflow runs daily (09:17 JST) and opens a separate pull request
   for each changed package, with a link to release notes. It dispatches CI
   explicitly because updates use the default GitHub token.
-- Auto-merge is requested only when main requires both CI checks
-  (`build (ubuntu-latest)` and `build (macos-latest)`). Terraform updates
-  always wait for a person.
+- Auto-merge is requested only when main requires `build (ubuntu-latest)`.
+  Terraform updates always wait for a person.
 - `npm/*/package-lock.json` pins the npm package and its transitive dependencies.
   Nix fetches the integrity-pinned tarballs using `importNpmLock`. The initial
   pins use a 72-hour release-age cutoff. vde-monitor remains at 0.9.2, the
@@ -47,7 +46,8 @@ allow the respective non-free licenses in the consuming nixpkgs configuration.
 
 Run `nix develop` to install the Git hooks, `nix fmt` to apply formatters and
 `nix flake check` to run hooks and build all packages. CI checks the package
-entry points on Linux and macOS.
+entry points on Linux only. The release updater still checks hashes for all
+supported systems; macOS runtime checks are done on the local machine.
 
 To update an npm package manually, edit its exact dependency version in
 `npm/<package>/package.json` and regenerate the lockfile in that directory:

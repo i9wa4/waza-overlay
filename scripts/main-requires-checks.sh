@@ -5,7 +5,7 @@
 # auto-merge without a CI gate.
 #
 # Usage: main-requires-checks.sh [CHECK_CONTEXT ...]
-#   With no arguments it requires the two jobs of ci.yaml.
+#   With no arguments it requires the Linux job of ci.yaml.
 # Environment: GITHUB_REPOSITORY (owner/name, set by Actions), optional
 #   WAZA_PROTECTED_BRANCH (default main). Reads need no special permission on a
 #   public repository; if a read fails, the answer is "not required".
@@ -16,7 +16,7 @@ branch="${WAZA_PROTECTED_BRANCH:-main}"
 
 required=("$@")
 if [[ ${#required[@]} -eq 0 ]]; then
-  required=("build (ubuntu-latest)" "build (macos-latest)")
+  required=("build (ubuntu-latest)")
 fi
 
 contexts=""

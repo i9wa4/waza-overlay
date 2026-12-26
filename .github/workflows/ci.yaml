@@ -1,6 +1,6 @@
 name: CI
 
-# Builds and smoke-tests the packages on Linux and macOS.
+# Packages and smoke-tests the tools on Linux.
 # workflow_dispatch lets the update workflow start this workflow on its own
 # branch: events created with the default GITHUB_TOKEN do not start other
 # workflows, except workflow_dispatch and repository_dispatch.
@@ -14,15 +14,11 @@ permissions: {}
 
 jobs:
   build:
-    name: build (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: build (ubuntu-latest)
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@v7.0.1
         with:
