@@ -50,7 +50,7 @@ Run `nix develop` to install the Git hooks, `nix fmt` to apply formatters and
 entry points on Linux only. The release updater still checks hashes for all
 supported systems; macOS runtime checks are done on the local machine.
 
-To update an npm package outside Dependabot, edit its exact dependency version in
+For manual npm updates, edit the exact dependency version in
 `npm/<package>/package.json` and regenerate the lockfile in that directory:
 
 ```sh
