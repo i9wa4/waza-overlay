@@ -53,11 +53,13 @@ To update an npm package manually, edit its exact dependency version in
 `npm/<package>/package.json` and regenerate the lockfile in that directory:
 
 ```sh
-npm install --package-lock-only --ignore-scripts --before="$(date -u -d '3 days ago' +%FT%TZ)"
+cutoff="$(date -u -d '3 days ago' +%FT%TZ)"
+npm install --package-lock-only --ignore-scripts --before="$cutoff"
 ```
 
 Use GNU date (or provide the cutoff as an ISO 8601 timestamp). Review the
-lockfile changes before merging. The overlay itself does not install npm packages during home activation.
+lockfile changes before merging. The overlay itself does not install npm
+packages during home activation.
 
 ## 4. License
 

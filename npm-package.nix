@@ -33,7 +33,12 @@ importNpmLock.buildNodeModules {
       done
     '';
     meta = {
-      inherit description homepage license mainProgram;
+      inherit
+        description
+        homepage
+        license
+        mainProgram
+        ;
       platforms = nodejs_24.meta.platforms;
     };
   };

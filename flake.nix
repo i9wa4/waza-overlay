@@ -25,13 +25,17 @@
         f:
         nixpkgs.lib.genAttrs systems (
           system:
-          f (import nixpkgs {
-            inherit system;
-            config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [
-              "databricks-cli"
-              "terraform"
-            ];
-          })
+          f (
+            import nixpkgs {
+              inherit system;
+              config.allowUnfreePredicate =
+                pkg:
+                builtins.elem (nixpkgs.lib.getName pkg) [
+                  "databricks-cli"
+                  "terraform"
+                ];
+            }
+          )
         );
       preCommitFor =
         pkgs:

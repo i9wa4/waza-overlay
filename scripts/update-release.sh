@@ -9,7 +9,9 @@ waza) repo=microsoft/waza ;;
 databricks-cli) repo=databricks/cli ;;
 reco) repo=tmknom/reco ;;
 terraform) repo=hashicorp/terraform ;;
-*) echo "Unknown package: $package" >&2; exit 1 ;;
+*)
+  echo "Unknown package: $package" >&2; exit 1
+  ;;
 esac
 
 target="sources/$package.json"

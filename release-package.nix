@@ -44,7 +44,12 @@ stdenvNoCC.mkDerivation {
       '';
 
   meta = {
-    inherit description homepage license mainProgram;
+    inherit
+      description
+      homepage
+      license
+      mainProgram
+      ;
     platforms = builtins.attrNames source.assets;
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
   };
