@@ -1,4 +1,4 @@
-# waza-overlay
+# nix-overlay
 
 Personal Nix packages, apps and overlay for Apple Silicon macOS, AArch64 Linux
 and x86-64 Linux.
@@ -16,53 +16,49 @@ and x86-64 Linux.
 ## 1. Use
 
 ```sh
-nix run github:i9wa4/waza-overlay#databricks-cli -- --version
+nix run github:i9wa4/nix-overlay#databricks-cli -- --version
 ```
 
-Use the flake's `overlays.default` to add these packages to your own nixpkgs.
-The default package and app remain Waza. For Databricks CLI and Terraform,
-allow the respective non-free licenses in the consuming nixpkgs configuration.
+Use `overlays.default` to add the packages to nixpkgs. Waza is the default
+package and app. Allow the non-free licenses for Databricks CLI and Terraform
+in your nixpkgs configuration.
 
 ## 2. Updates
 
-- `sources/*.json` pins official release binaries by version and SHA-256 for
-  each system. `release-package.nix` packages them without building from
-  source.
-- `scripts/update-release.sh` checks stable releases and compares the
-  published checksums with downloaded assets and GitHub asset digests (or
-  HashiCorp's signed checksums). It refuses a hash change at the same version.
-- The update workflow runs daily (09:17 JST) and opens a separate pull request
-  for each changed package, with a link to release notes. It dispatches CI
-  explicitly because updates use the default GitHub token.
-- Auto-merge is requested only when main requires `build (ubuntu-latest)`.
-  Terraform updates always wait for a person.
-- `npm/*/package-lock.json` pins the npm package and its transitive dependencies.
-  Nix fetches the integrity-pinned tarballs using `importNpmLock`. The initial
-  pins use a 72-hour release-age cutoff. Dependabot checks npm packages daily
-  (09:17 JST), with a three-day cooldown for version updates. Security updates
-  are not subject to that cooldown. The initial vde-monitor pin was 0.9.2.
-- Dependabot also manages GitHub Actions and flake input updates. Its pull
-  requests are eligible for squash auto-merge after the required Linux CI check
-  passes. If the check is not required on main, auto-merge is not enabled.
+- Release binaries: `sources/*.json` records versions and SHA-256 hashes for
+  each system. Nix packages official binaries without building from source.
+  The updater checks stable releases and verifies downloads against GitHub
+  asset digests or HashiCorp's signed checksums. It rejects hash changes at
+  the same version.
+- npm packages: `npm/*/package-lock.json` pins direct and transitive
+  dependencies. Nix fetches integrity-pinned tarballs using `importNpmLock`.
+- Dependabot updates npm packages, GitHub Actions and flake inputs. npm version
+  updates have a three-day cooldown; security updates are exempt.
+
+The release updater and npm Dependabot checks run daily at 09:17 JST.
+The release updater opens one PR per package with a link to release notes and
+triggers CI explicitly.
+
+Auto-merge is requested only if main requires `build (ubuntu-latest)` and the
+requirement can be verified. Terraform release updates require manual review.
 
 ## 3. Development
 
-Run `nix develop` to install the Git hooks, `nix fmt` to apply formatters and
-`nix flake check` to run hooks and build all packages. CI checks the package
-entry points on Linux only. The release updater still checks hashes for all
-supported systems; macOS runtime checks are done on the local machine.
+Run `nix develop` to install Git hooks, `nix fmt` to format files and
+`nix flake check` to run checks and build packages. CI tests CLI entry points
+on Linux. The updater verifies release hashes for all supported systems;
+macOS runtime checks are local.
 
-For manual npm updates, edit the exact dependency version in
-`npm/<package>/package.json` and regenerate the lockfile in that directory:
+For manual npm updates, edit the exact version in `npm/<package>/package.json`
+and regenerate the lockfile in that directory:
 
 ```sh
 cutoff="$(date -u -d '3 days ago' +%FT%TZ)"
 npm install --package-lock-only --ignore-scripts --before="$cutoff"
 ```
 
-Use GNU date (or provide the cutoff as an ISO 8601 timestamp). Review the
-lockfile changes before merging. The overlay itself does not install npm
-packages during home activation.
+Use GNU date or supply an ISO 8601 timestamp. Review lockfile changes before
+merging. The overlay does not install npm packages during home activation.
 
 ## 4. License
 
