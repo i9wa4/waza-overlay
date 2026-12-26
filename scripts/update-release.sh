@@ -4,18 +4,17 @@
 set -euo pipefail
 
 package="${1:?usage: update-release.sh PACKAGE}"
-case "$package" in
-waza) repo=microsoft/waza ;;
-databricks-cli) repo=databricks/cli ;;
-reco) repo=tmknom/reco ;;
-safe-chain) repo=AikidoSec/safe-chain ;;
-terraform) repo=hashicorp/terraform ;;
-*)
-  echo "Unknown package: $package" >&2; exit 1
-  ;;
-esac
-
 target="sources/$package.json"
+[[ $package =~ ^[a-z0-9-]+$ && -f $target ]] || {
+  echo "Unknown package: $package" >&2
+  exit 1
+}
+if [[ $package == terraform ]]; then
+  repo=hashicorp/terraform
+else
+  homepage="$(nix eval --raw ".#$package.meta.homepage")"
+  repo="${homepage#https://github.com/}"
+fi
 tag="$(
   gh release list --repo "$repo" --limit 100 --json tagName,isPrerelease \
     --jq '.[] | select(.isPrerelease | not) | .tagName | select(test("^v?[0-9]+\\.[0-9]+\\.[0-9]+$"))' |
@@ -71,33 +70,8 @@ fi
 
 assets_json='{}'
 for system in aarch64-darwin aarch64-linux x86_64-linux; do
-  case "$system" in
-  aarch64-darwin)
-    os=darwin
-    arch=arm64
-    ;;
-  aarch64-linux)
-    os=linux
-    arch=arm64
-    ;;
-  x86_64-linux)
-    os=linux
-    arch=amd64
-    ;;
-  esac
-  case "$package" in
-  waza) asset="waza-$os-$arch" ;;
-  databricks-cli) asset="databricks_cli_${version}_${os}_${arch}.zip" ;;
-  reco) asset="reco_${version}_${os}_${arch}" ;;
-  safe-chain)
-    case "$system" in
-    aarch64-darwin) asset=safe-chain-macos-arm64 ;;
-    aarch64-linux) asset=safe-chain-linuxstatic-arm64 ;;
-    x86_64-linux) asset=safe-chain-linuxstatic-x64 ;;
-    esac
-    ;;
-  terraform) asset="terraform_${version}_${os}_${arch}.zip" ;;
-  esac
+  asset="$(jq -r --arg s "$system" '.assets[$s].asset' "$target")"
+  asset="${asset//"$current"/$version}"
 
   if [[ $package != terraform ]]; then
     digest="$(jq -r --arg a "$asset" '.assets[] | select(.name == $a) | .digest // ""' "$tmp_dir/release.json")"
@@ -130,5 +104,6 @@ if [[ -n ${GITHUB_OUTPUT:-} ]]; then
   {
     echo "changed=$changed"
     echo "version=$version"
+    echo "release_url=https://github.com/$repo/releases/tag/$tag"
   } >>"$GITHUB_OUTPUT"
 fi

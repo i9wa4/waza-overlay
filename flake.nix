@@ -107,7 +107,7 @@
           type = "app";
           program = "${pkg}/bin/${pkg.meta.mainProgram}";
           meta.description = pkg.meta.description;
-        }) packages
+        }) (packages // import ./apps.nix { inherit pkgs packages; })
       );
 
       overlays.default = final: _prev: import ./packages.nix final;
