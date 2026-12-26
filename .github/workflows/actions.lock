@@ -7,8 +7,7 @@ workflows:
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c'
         - 'nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569'
-    '.github/workflows/dependabot-auto-merge.yaml':
-        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
+    '.github/workflows/dependabot-auto-merge.yaml': []
     '.github/workflows/update.yaml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c'

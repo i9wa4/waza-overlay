@@ -40,6 +40,16 @@ updates:
       cronjob: "17 0 * * *"
     cooldown:
       default-days: 3
+    groups:
+      auto-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "patch"
+      npm-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
     versioning-strategy: "increase"
     commit-message:
       prefix: "chore(deps)"
