@@ -39,6 +39,8 @@ in
   };
   safe-chain = release {
     pname = "safe-chain";
+    # A binary under bin/ writes certificates beside it in the read-only store.
+    installInLibexec = true;
     mainProgram = "safe-chain";
     description = "Check package installs for known malware";
     homepage = "https://github.com/AikidoSec/safe-chain";
