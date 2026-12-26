@@ -60,6 +60,8 @@ npm install --package-lock-only --ignore-scripts --before="$cutoff"
 Use GNU date or supply an ISO 8601 timestamp. Review lockfile changes before
 merging. The overlay does not install npm packages during home activation.
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for repository settings.
+
 ## 4. License
 
 See [LICENSE](LICENSE). Upstream software retains its own license.
