@@ -60,6 +60,9 @@ npm install --package-lock-only --ignore-scripts --before="$cutoff"
 Use GNU date or supply an ISO 8601 timestamp. Review lockfile changes before
 merging. The overlay does not install npm packages during home activation.
 
+[reco.yaml](reco.yaml) manages repository settings. Run `nix run .#reco -- plan`
+to review changes and `nix run .#reco -- apply` to apply them after approval.
+
 ## 4. License
 
 See [LICENSE](LICENSE). Upstream software retains its own license.
