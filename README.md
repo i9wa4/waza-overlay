@@ -46,7 +46,8 @@ The release updater opens one PR per package with a link to release notes and
 triggers CI explicitly.
 
 Auto-merge is requested only if main requires `build (ubuntu-latest)` and the
-requirement can be verified. Terraform and Safe Chain release updates require manual review.
+requirement can be verified. Terraform and Safe Chain release updates require
+manual review.
 
 ## 3. Development
 
