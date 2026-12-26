@@ -54,7 +54,22 @@ Dependency updates (`.github/dependabot.yml`):
 - New Waza releases are not Dependabot's job: they come from the weekly update
   workflow through `source.json`.
 
-## 3. License
+## 3. Development checks
+
+The Waza-specific release data and build live in `source.json`, `package.nix`,
+and `scripts/update-waza.sh`. The shared checks live in `flake.nix` and run
+through the same pre-commit configuration locally and in CI:
+
+- Shell: shfmt (two-space indentation) and ShellCheck.
+- YAML and GitHub Actions: yamlfmt, YAML syntax, actionlint and ghalint.
+- Markdown: rumdl formatting and linting.
+- Nix: nixfmt, statix and deadnix.
+
+Run `nix develop` to install the Git hooks, `nix fmt` to apply formatters, and
+`nix flake check` to run the hooks and build the package. The existing CI runs
+`nix flake check` before its Linux/macOS build and version smoke test.
+
+## 4. License
 
 See [LICENSE](LICENSE). Waza itself is MIT licensed; this repository packages
 its release binaries and does not modify them.
