@@ -4,20 +4,20 @@
 set -euo pipefail
 
 package="${1:?usage: update-release.sh PACKAGE}"
-case "$package" in
-waza) repo=microsoft/waza ;;
-databricks-cli) repo=databricks/cli ;;
-reco) repo=tmknom/reco ;;
-terraform) repo=hashicorp/terraform ;;
-*)
-  echo "Unknown package: $package" >&2; exit 1
-  ;;
-esac
-
 target="sources/$package.json"
+[[ $package =~ ^[a-z0-9-]+$ && -f $target ]] || {
+  echo "Unknown package: $package" >&2
+  exit 1
+}
+if [[ $package == terraform ]]; then
+  repo=hashicorp/terraform
+else
+  homepage="$(nix eval --raw ".#$package.meta.homepage")"
+  repo="${homepage#https://github.com/}"
+fi
 tag="$(
   gh release list --repo "$repo" --limit 100 --json tagName,isPrerelease \
-    --jq '.[] | select(.isPrerelease | not) | .tagName | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))' |
+    --jq '.[] | select(.isPrerelease | not) | .tagName | select(test("^v?[0-9]+\\.[0-9]+\\.[0-9]+$"))' |
     sort -V | tail -n 1
 )"
 [[ -n $tag ]] || {
@@ -57,43 +57,32 @@ if [[ $package == terraform ]]; then
     die "unexpected HashiCorp signing key"
 else
   base="https://github.com/$repo/releases/download/$tag"
-  case "$package" in
-  waza) sums=checksums.txt ;;
-  databricks-cli) sums="databricks_cli_${version}_SHA256SUMS" ;;
-  reco) sums=SHA256SUMS ;;
-  esac
-  gh release download "$tag" --repo "$repo" -p "$sums" -O "$tmp_dir/checksums"
   gh release view "$tag" --repo "$repo" --json assets >"$tmp_dir/release.json"
+  if [[ $package != safe-chain ]]; then
+    case "$package" in
+    waza) sums=checksums.txt ;;
+    databricks-cli) sums="databricks_cli_${version}_SHA256SUMS" ;;
+    reco) sums=SHA256SUMS ;;
+    esac
+    gh release download "$tag" --repo "$repo" -p "$sums" -O "$tmp_dir/checksums"
+  fi
 fi
 
 assets_json='{}'
 for system in aarch64-darwin aarch64-linux x86_64-linux; do
-  case "$system" in
-  aarch64-darwin)
-    os=darwin
-    arch=arm64
-    ;;
-  aarch64-linux)
-    os=linux
-    arch=arm64
-    ;;
-  x86_64-linux)
-    os=linux
-    arch=amd64
-    ;;
-  esac
-  case "$package" in
-  waza) asset="waza-$os-$arch" ;;
-  databricks-cli) asset="databricks_cli_${version}_${os}_${arch}.zip" ;;
-  reco) asset="reco_${version}_${os}_${arch}" ;;
-  terraform) asset="terraform_${version}_${os}_${arch}.zip" ;;
-  esac
+  asset="$(jq -r --arg s "$system" '.assets[$s].asset' "$target")"
+  asset="${asset//"$current"/$version}"
 
-  hex="$(awk -v asset="$asset" '$2 == asset { print $1 }' "$tmp_dir/checksums")"
-  [[ $hex =~ ^[0-9a-f]{64}$ ]] || die "missing checksum for $asset"
   if [[ $package != terraform ]]; then
     digest="$(jq -r --arg a "$asset" '.assets[] | select(.name == $a) | .digest // ""' "$tmp_dir/release.json")"
-    [[ $digest == "sha256:$hex" ]] || die "GitHub digest mismatch for $asset"
+    [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || die "missing GitHub digest for $asset"
+    hex="${digest#sha256:}"
+  fi
+  if [[ $package != safe-chain ]]; then
+    checksum="$(awk -v asset="$asset" '$2 == asset { print $1 }' "$tmp_dir/checksums")"
+    [[ $checksum =~ ^[0-9a-f]{64}$ ]] || die "missing checksum for $asset"
+    [[ $package == terraform || $hex == "$checksum" ]] || die "GitHub digest mismatch for $asset"
+    hex="$checksum"
   fi
   sri="$(nix hash convert --hash-algo sha256 --from base16 --to sri "$hex")"
   fetched="$(nix store prefetch-file --json --hash-type sha256 "$base/$asset" | jq -r .hash)"
@@ -115,5 +104,6 @@ if [[ -n ${GITHUB_OUTPUT:-} ]]; then
   {
     echo "changed=$changed"
     echo "version=$version"
+    echo "release_url=https://github.com/$repo/releases/tag/$tag"
   } >>"$GITHUB_OUTPUT"
 fi
