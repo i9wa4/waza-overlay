@@ -46,9 +46,11 @@ The updater opens one PR per package and runs CI. Each PR
 includes collapsible upstream notes for up to four stable releases and links
 to older releases in the update range.
 
-Auto-merge is requested only if main requires `build (ubuntu-latest)` and the
-requirement can be verified. Terraform and Safe Chain release updates require
-manual review.
+Auto-merge requires the `ci` check on main. For Dependabot, only npm
+patch updates in the `auto-patch` group qualify after CI passes on a single
+verified Dependabot commit. Review security, minor, major, GitHub Actions
+and Nix updates manually. The separate release updater still requires
+manual review for Terraform and Safe Chain.
 
 ## 3. Development
 
