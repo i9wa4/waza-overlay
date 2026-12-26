@@ -31,5 +31,5 @@ repositories:
               required_status_checks:
                 - context: build (ubuntu-latest)
                   integration_id: 15368
-              strict_required_status_checks_policy: false
+              strict_required_status_checks_policy: true
               do_not_enforce_on_create: false
