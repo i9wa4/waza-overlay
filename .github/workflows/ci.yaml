@@ -71,3 +71,15 @@ jobs:
       - name: Run leak history scans
         if: github.event_name != 'schedule'
         run: nix develop .#ci --command bash -c 'gitleaks detect --verbose --redact && betterleaks git --verbose --redact'
+
+  ci:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require a successful build
+        env:
+          RESULT: ${{ needs.build.result }}
+        run: test "$RESULT" = success
