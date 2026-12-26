@@ -3,16 +3,16 @@
 Personal Nix packages, apps and overlay for Apple Silicon macOS, AArch64 Linux
 and x86-64 Linux.
 
-| Package | Executable(s) | Source |
-| --- | --- | --- |
-| waza | waza | [Waza releases](https://github.com/microsoft/waza/releases) |
-| databricks-cli | databricks | [Databricks CLI releases](https://github.com/databricks/cli/releases) |
-| reco | reco | [reco releases](https://github.com/tmknom/reco/releases) |
-| terraform | terraform | [HashiCorp releases](https://releases.hashicorp.com/terraform/) |
-| safe-chain | safe-chain | [Safe Chain releases](https://github.com/AikidoSec/safe-chain/releases) |
-| cf | cf, cloudflare | [npm](https://www.npmjs.com/package/cf) |
-| vde-layout | vde-layout | [npm](https://www.npmjs.com/package/vde-layout) |
-| vde-monitor | vde-monitor, vde-monitor-hook | [npm](https://www.npmjs.com/package/vde-monitor) |
+| Package        | Executable(s)                 | Source                                                                  |
+| -------------- | ----------------------------- | ----------------------------------------------------------------------- |
+| waza           | waza                          | [Waza releases](https://github.com/microsoft/waza/releases)             |
+| databricks-cli | databricks                    | [Databricks CLI releases](https://github.com/databricks/cli/releases)   |
+| reco           | reco                          | [reco releases](https://github.com/tmknom/reco/releases)                |
+| terraform      | terraform                     | [HashiCorp releases](https://releases.hashicorp.com/terraform/)         |
+| safe-chain     | safe-chain                    | [Safe Chain releases](https://github.com/AikidoSec/safe-chain/releases) |
+| cf             | cf, cloudflare                | [npm](https://www.npmjs.com/package/cf)                                 |
+| vde-layout     | vde-layout                    | [npm](https://www.npmjs.com/package/vde-layout)                         |
+| vde-monitor    | vde-monitor, vde-monitor-hook | [npm](https://www.npmjs.com/package/vde-monitor)                        |
 
 ## 1. Use
 
@@ -42,7 +42,7 @@ and macOS arm64 dependencies on Linux. This checks downloads for known
 malware. It does not test macOS binaries or guarantee future safety.
 
 The release updater and npm Dependabot checks run daily at 09:17 JST.
-The updater opens one PR per package and triggers CI explicitly. Each PR
+The updater opens one PR per package and runs CI. Each PR
 includes collapsible upstream notes for up to four stable releases and links
 to older releases in the update range.
 
@@ -52,8 +52,15 @@ manual review.
 
 ## 3. Development
 
-Run `nix develop` to install Git hooks, `nix fmt` to format files and
-`nix flake check` to run checks and build packages. CI tests CLI entry points
+Run `nix develop` to install pre-commit hooks. Stage new files before running
+Nix checks. Review and stage formatter changes.
+
+- `nix fmt` formats Nix, shell and Markdown files.
+- `nix flake check` runs the checks and builds all packages.
+- After changing workflow dependencies, run `nix run .#gh-actions-lock`
+  and commit the updated lockfile.
+
+CI tests CLI entry points
 on Linux. The updater verifies release hashes for all supported systems;
 macOS runtime checks are local.
 

@@ -1,35 +1,59 @@
-name: Dependabot auto-merge
+name: dependabot-auto-merge
+run-name: ${{ github.event_name }} on ${{ github.ref_name }} by @${{ github.actor }}
 
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_run: # zizmor: ignore[dangerous-triggers] Default branch only. No PR code or artifacts run.
+    workflows:
+      - ci
+    types:
+      - completed
 
 permissions: {}
 
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
 jobs:
   auto-merge:
-    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    if: |-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
       pull-requests: write
+
     steps:
-      # Only check out the trusted base commit, never the PR code.
-      - uses: actions/checkout@v7.0.1
+      # Only check out the trusted default branch, never the PR code.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
+
       - name: Enable auto-merge
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
+          # A completed run can refer to a closed or superseded PR.
+          pr="$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+            -f state=open -f base=main -f head="$GITHUB_REPOSITORY_OWNER:$HEAD_BRANCH" |
+            jq -r '.[] | select(.user.login == "dependabot[bot]" and .draft == false
+              and .head.repo.full_name == env.GITHUB_REPOSITORY
+              and .head.sha == env.HEAD_SHA) | .number')"
+          [[ -n "$pr" ]] || exit 0
           if ! scripts/main-requires-checks.sh; then
             echo "::notice::Auto-merge not enabled: Linux CI is not required on main or could not be verified."
             exit 0
           fi
-          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+          gh pr merge "$pr" --repo "$GITHUB_REPOSITORY" \
             --auto --squash --match-head-commit "$HEAD_SHA"
