@@ -43,7 +43,9 @@ jobs:
           done
           nix run .#cf -- --version
           nix run .#vde-layout -- --help
-          nix run .#vde-monitor -- --help
+          # vde-monitor 0.9.2 has no help flag; use a non-server command.
+          hooks="$(nix run .#vde-monitor -- claude hooks print)"
+          jq -e '.hooks | has("PreToolUse")' <<<"$hooks"
           for package in cf vde-monitor; do
             out="$(nix build ".#$package" --no-link --print-out-paths)"
             case "$package" in
