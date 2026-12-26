@@ -104,6 +104,8 @@ if [[ -n ${GITHUB_OUTPUT:-} ]]; then
   {
     echo "changed=$changed"
     echo "version=$version"
+    echo "previous=$current"
+    echo "repo=$repo"
     echo "release_url=https://github.com/$repo/releases/tag/$tag"
   } >>"$GITHUB_OUTPUT"
 fi

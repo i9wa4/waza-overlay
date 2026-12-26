@@ -1,18 +1,30 @@
-name: CI
+name: ci
+run-name: ${{ github.event_name }} on ${{ github.ref_name }} by @${{ github.actor }}
 
-# Packages and smoke-tests the tools on Linux.
-# workflow_dispatch lets the update workflow start this workflow on its own
-# branch: events created with the default GITHUB_TOKEN do not start other
-# workflows, except workflow_dispatch and repository_dispatch.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
   schedule:
     - cron: "37 * * * *"
-  workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
 
 permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -21,13 +33,41 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
+
     steps:
-      - uses: actions/checkout@v7.0.1
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - uses: cachix/install-nix-action@v32.1.1
-      - run: nix run .#scan
-      - if: github.event_name != 'schedule'
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          github_access_token: ${{ github.token }}
+
+      - name: Cache Nix store
+        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-gc6g-daemon-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock') }}
+          gc-max-store-size-linux: 6G
+
+      - name: Verify GitHub Actions lockfile provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: nix run .#gh-actions-lock -- --verify
+
+      - name: Scan npm dependencies
+        run: nix run .#scan
+
+      - name: Run nix flake check
+        if: github.event_name != 'schedule'
         run: nix flake check --print-build-logs
-      - if: github.event_name != 'schedule'
+
+      - name: Smoke-test CLI entry points
+        if: github.event_name != 'schedule'
         run: nix run .#smoke
+
+      - name: Run leak history scans
+        if: github.event_name != 'schedule'
+        run: nix develop .#ci --command bash -c 'gitleaks detect --verbose --redact && betterleaks git --verbose --redact'

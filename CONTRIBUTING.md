@@ -1,6 +1,6 @@
 # Contributing
 
-## Repository settings
+## 1. Repository settings
 
 [reco.yaml](reco.yaml) declares the GitHub repository settings. Merging a change
 to this file does not apply it.
