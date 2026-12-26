@@ -38,9 +38,10 @@ allow the respective non-free licenses in the consuming nixpkgs configuration.
   Terraform updates always wait for a person.
 - `npm/*/package-lock.json` pins the npm package and its transitive dependencies.
   Nix fetches the integrity-pinned tarballs using `importNpmLock`. The initial
-  pins use a 72-hour release-age cutoff. vde-monitor remains at 0.9.2, the
-  version currently pinned in dotfiles.
-- Dependabot manages GitHub Actions and flake input updates.
+  pins use a 72-hour release-age cutoff. Dependabot checks npm packages daily
+  (09:17 JST), with a three-day cooldown for version updates. Security updates
+  are not subject to that cooldown. The initial vde-monitor pin was 0.9.2.
+- Dependabot also manages GitHub Actions and flake input updates.
 
 ## 3. Development
 
@@ -49,7 +50,7 @@ Run `nix develop` to install the Git hooks, `nix fmt` to apply formatters and
 entry points on Linux only. The release updater still checks hashes for all
 supported systems; macOS runtime checks are done on the local machine.
 
-To update an npm package manually, edit its exact dependency version in
+For manual npm updates, edit the exact dependency version in
 `npm/<package>/package.json` and regenerate the lockfile in that directory:
 
 ```sh
