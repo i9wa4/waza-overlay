@@ -42,6 +42,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_URL: ${{ steps.update.outputs.release_url }}
           VERSION: ${{ steps.update.outputs.version }}
+          PREVIOUS: ${{ steps.update.outputs.previous }}
+          UPSTREAM: ${{ steps.update.outputs.repo }}
           PACKAGE: ${{ matrix.package }}
         run: |
           branch="update-${PACKAGE}-v${VERSION}"
@@ -51,6 +53,11 @@ jobs:
             echo "opened=false" >>"$GITHUB_OUTPUT"
             exit 0
           fi
+          body="$RUNNER_TEMP/release-notes.md"
+          gh api --paginate "repos/$UPSTREAM/releases?per_page=100" |
+            jq -sr --arg package "$PACKAGE" --arg url "$RELEASE_URL" \
+              --arg previous "$PREVIOUS" --arg version "$VERSION" \
+              -f scripts/release-notes.jq > "$body"
           git switch -c "$branch"
           git add "sources/$PACKAGE.json"
           git -c user.name="github-actions[bot]" \
@@ -59,8 +66,8 @@ jobs:
           gh auth setup-git
           git push origin "HEAD:refs/heads/${branch}"
           gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
-            --title "chore: update ${PACKAGE} to v${VERSION}" \
-            --body "Automated update to $RELEASE_URL. Upstream checksums and downloads verified (GitHub asset digests or HashiCorp signature)."
+            --title "chore: update ${PACKAGE} from v${PREVIOUS} to v${VERSION}" \
+            --body-file "$body"
           echo "opened=true" >>"$GITHUB_OUTPUT"
           echo "branch=$branch" >>"$GITHUB_OUTPUT"
       - name: Start CI on the update branch

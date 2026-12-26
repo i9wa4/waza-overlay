@@ -42,8 +42,9 @@ and macOS arm64 dependencies on Linux. This checks downloads for known
 malware. It does not test macOS binaries or guarantee future safety.
 
 The release updater and npm Dependabot checks run daily at 09:17 JST.
-The release updater opens one PR per package with a link to release notes and
-triggers CI explicitly.
+The updater opens one PR per package and triggers CI explicitly. Each PR
+includes collapsible upstream notes for up to four stable releases and links
+to older releases in the update range.
 
 Auto-merge is requested only if main requires `build (ubuntu-latest)` and the
 requirement can be verified. Terraform and Safe Chain release updates require
