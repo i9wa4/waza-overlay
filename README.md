@@ -41,7 +41,9 @@ allow the respective non-free licenses in the consuming nixpkgs configuration.
   pins use a 72-hour release-age cutoff. Dependabot checks npm packages daily
   (09:17 JST), with a three-day cooldown for version updates. Security updates
   are not subject to that cooldown. The initial vde-monitor pin was 0.9.2.
-- Dependabot also manages GitHub Actions and flake input updates.
+- Dependabot also manages GitHub Actions and flake input updates. Its pull
+  requests are eligible for squash auto-merge after the required Linux CI check
+  passes. If the check is not required on main, auto-merge is not enabled.
 
 ## 3. Development
 

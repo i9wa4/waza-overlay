@@ -6,6 +6,8 @@ workflows:
     '.github/workflows/ci.yaml':
         - 'actions/checkout@v7.0.1'
         - 'cachix/install-nix-action@v32.1.0'
+    '.github/workflows/dependabot-auto-merge.yaml':
+        - 'actions/checkout@v7.0.1'
     '.github/workflows/update.yaml':
         - 'actions/checkout@v7.0.1'
         - 'cachix/install-nix-action@v32.1.0'
