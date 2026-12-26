@@ -9,6 +9,7 @@
   description,
   license,
   releaseUrl,
+  installInLibexec ? false,
 }:
 let
   source = lib.importJSON (./sources + "/${pname}.json");
@@ -34,6 +35,14 @@ stdenvNoCC.mkDerivation {
         runHook preInstall
         unzip -q "$src" -d unpacked
         install -Dm755 "$(find unpacked -type f -name '${mainProgram}')" "$out/bin/${mainProgram}"
+        runHook postInstall
+      ''
+    else if installInLibexec then
+      ''
+        runHook preInstall
+        install -Dm755 "$src" "$out/libexec/${mainProgram}"
+        mkdir -p "$out/bin"
+        ln -s "../libexec/${mainProgram}" "$out/bin/${mainProgram}"
         runHook postInstall
       ''
     else
