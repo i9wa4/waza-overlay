@@ -9,6 +9,7 @@ and x86-64 Linux.
 | databricks-cli | databricks | [Databricks CLI releases](https://github.com/databricks/cli/releases) |
 | reco | reco | [reco releases](https://github.com/tmknom/reco/releases) |
 | terraform | terraform | [HashiCorp releases](https://releases.hashicorp.com/terraform/) |
+| safe-chain | safe-chain | [Safe Chain releases](https://github.com/AikidoSec/safe-chain/releases) |
 | cf | cf, cloudflare | [npm](https://www.npmjs.com/package/cf) |
 | vde-layout | vde-layout | [npm](https://www.npmjs.com/package/vde-layout) |
 | vde-monitor | vde-monitor, vde-monitor-hook | [npm](https://www.npmjs.com/package/vde-monitor) |
@@ -35,12 +36,17 @@ in your nixpkgs configuration.
 - Dependabot updates npm packages, GitHub Actions and flake inputs. npm version
   updates have a three-day cooldown; security updates are exempt.
 
+Before building npm packages, CI runs `safe-chain npm ci --ignore-scripts`
+against the same lockfiles Nix consumes. It selects Linux x64, Linux arm64
+and macOS arm64 dependencies on Linux. This checks downloads for known
+malware. It does not test macOS binaries or guarantee future safety.
+
 The release updater and npm Dependabot checks run daily at 09:17 JST.
 The release updater opens one PR per package with a link to release notes and
 triggers CI explicitly.
 
 Auto-merge is requested only if main requires `build (ubuntu-latest)` and the
-requirement can be verified. Terraform release updates require manual review.
+requirement can be verified. Terraform and Safe Chain release updates require manual review.
 
 ## 3. Development
 

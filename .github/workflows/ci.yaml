@@ -24,6 +24,22 @@ jobs:
         with:
           persist-credentials: false
       - uses: cachix/install-nix-action@v32.1.0
+      - name: Check locked npm dependencies with Safe Chain
+        run: |
+          scanner="$(nix build .#safe-chain --no-link --print-out-paths)/bin/safe-chain"
+          "$scanner" --version
+          for dir in npm/*/; do
+            (
+              work="$(mktemp -d)"
+              cp "$dir/package.json" "$dir/package-lock.json" "$work/"
+              cd "$work"
+              for target in linux-x64 linux-arm64 darwin-arm64; do
+                "$scanner" npm ci --ignore-scripts --no-audit --no-fund \
+                  --os="${target%-*}" --cpu="${target#*-}" --include=optional \
+                  --cache="$(mktemp -d)"
+              done
+            )
+          done
       - name: Flake check
         run: nix flake check --print-build-logs
       - name: Smoke test
