@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [waza, databricks-cli, reco, terraform]
+        package: [waza, databricks-cli, reco, terraform, safe-chain]
     permissions:
       contents: write
       pull-requests: write
@@ -34,12 +34,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PACKAGE: ${{ matrix.package }}
-        run: scripts/update-release.sh "$PACKAGE"
+        run: nix run .#update -- "$PACKAGE"
       - name: Open or reuse the update pull request
         id: pr
         if: steps.update.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_URL: ${{ steps.update.outputs.release_url }}
           VERSION: ${{ steps.update.outputs.version }}
           PACKAGE: ${{ matrix.package }}
         run: |
@@ -57,15 +58,9 @@ jobs:
             commit -m "chore: update ${PACKAGE} to v${VERSION}"
           gh auth setup-git
           git push origin "HEAD:refs/heads/${branch}"
-          case "$PACKAGE" in
-            waza) repo=microsoft/waza ;;
-            databricks-cli) repo=databricks/cli ;;
-            reco) repo=tmknom/reco ;;
-            terraform) repo=hashicorp/terraform ;;
-          esac
           gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
             --title "chore: update ${PACKAGE} to v${VERSION}" \
-            --body "Automated update to https://github.com/${repo}/releases/tag/v${VERSION}. Upstream checksums and downloads verified (GitHub asset digests or HashiCorp signature)."
+            --body "Automated update to $RELEASE_URL. Upstream checksums and downloads verified (GitHub asset digests or HashiCorp signature)."
           echo "opened=true" >>"$GITHUB_OUTPUT"
           echo "branch=$branch" >>"$GITHUB_OUTPUT"
       - name: Start CI on the update branch
@@ -75,8 +70,8 @@ jobs:
           BRANCH: ${{ steps.pr.outputs.branch }}
         run: gh workflow run ci.yaml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
       - name: Ask for auto-merge
-        # Terraform release updates always require a human review.
-        if: steps.pr.outputs.opened == 'true' && matrix.package != 'terraform'
+        # Terraform and Safe Chain release updates always require a human review.
+        if: steps.pr.outputs.opened == 'true' && matrix.package != 'terraform' && matrix.package != 'safe-chain'
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ steps.pr.outputs.branch }}

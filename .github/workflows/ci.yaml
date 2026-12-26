@@ -8,6 +8,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "37 * * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -24,28 +26,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: cachix/install-nix-action@v32.1.0
-      - name: Flake check
+      - run: nix run .#scan
+      - if: github.event_name != 'schedule'
         run: nix flake check --print-build-logs
-      - name: Smoke test
-        run: |
-          for package in waza databricks-cli reco terraform; do
-            expected="$(jq -r .version "sources/$package.json")"
-            output="$(nix run ".#$package" -- --version)"
-            echo "$output"
-            case "$output" in
-              *"$expected"*) ;;
-              *) echo "$package version output does not contain $expected" >&2; exit 1 ;;
-            esac
-          done
-          nix run .#cf -- --version
-          nix run .#vde-layout -- --help
-          # vde-monitor 0.9.2 has no help flag; use a non-server command.
-          hooks="$(nix run .#vde-monitor -- claude hooks print)"
-          jq -e '.hooks | has("PreToolUse")' <<<"$hooks"
-          for package in cf vde-monitor; do
-            out="$(nix build ".#$package" --no-link --print-out-paths)"
-            case "$package" in
-              cf) test -x "$out/bin/cloudflare" ;;
-              vde-monitor) test -x "$out/bin/vde-monitor-hook" ;;
-            esac
-          done
+      - if: github.event_name != 'schedule'
+        run: nix run .#smoke
