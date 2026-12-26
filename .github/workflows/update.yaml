@@ -81,12 +81,12 @@ jobs:
           # Auto-merge gives a CI gate only if main requires the CI checks, so
           # ask for it only then. If the requirement is missing or cannot be
           # read, leave the pull request for a person (fail closed).
-          if ! scripts/main-requires-checks.sh; then
+          if ! scripts/main-requires-checks.sh ci; then
             echo "::notice::Auto-merge was not requested: main does not require the CI checks, or that could not be read. The pull request waits for a person."
             exit 0
           fi
           # It also needs the repository setting "Allow auto-merge"; without it
           # this step only prints a notice.
-          if ! gh pr merge "$BRANCH" --repo "$GITHUB_REPOSITORY" --auto --squash; then
+          if ! gh pr merge "$BRANCH" --repo "$GITHUB_REPOSITORY" --auto --squash --match-head-commit "$(git rev-parse HEAD)"; then
             echo "::notice::Auto-merge was not enabled (the repository setting may be off)."
           fi
