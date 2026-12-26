@@ -51,7 +51,7 @@ jobs:
               and .head.repo.full_name == env.GITHUB_REPOSITORY
               and .head.sha == env.HEAD_SHA) | .number')"
           [[ -n "$pr" ]] || exit 0
-          if ! scripts/main-requires-checks.sh; then
+          if ! scripts/main-requires-checks.sh ci; then
             echo "::notice::Auto-merge not enabled: Linux CI is not required on main or could not be verified."
             exit 0
           fi
