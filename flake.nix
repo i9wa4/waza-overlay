@@ -1,5 +1,5 @@
 {
-  description = "Microsoft Waza as a Nix flake: package, app and overlay";
+  description = "Personal Nix packages and overlay";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -16,14 +16,27 @@
       git-hooks,
     }:
     let
-      # Platforms for which upstream publishes a Waza binary and that current
-      # nixpkgs still supports (nixpkgs ends x86_64-darwin support).
       systems = [
         "aarch64-darwin"
         "aarch64-linux"
         "x86_64-linux"
       ];
-      forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+      forAllSystems =
+        f:
+        nixpkgs.lib.genAttrs systems (
+          system:
+          f (
+            import nixpkgs {
+              inherit system;
+              config.allowUnfreePredicate =
+                pkg:
+                builtins.elem (nixpkgs.lib.getName pkg) [
+                  "databricks-cli"
+                  "terraform"
+                ];
+            }
+          )
+        );
       preCommitFor =
         pkgs:
         git-hooks.lib.${pkgs.stdenv.hostPlatform.system}.run {
@@ -77,28 +90,35 @@
         };
     in
     {
-      packages = forAllSystems (pkgs: rec {
-        waza = pkgs.callPackage ./package.nix { };
-        default = waza;
-      });
+      packages = forAllSystems (
+        pkgs:
+        let
+          packages = import ./packages.nix pkgs;
+        in
+        packages // { default = packages.waza; }
+      );
 
-      apps = forAllSystems (pkgs: rec {
-        waza = {
+      apps = forAllSystems (
+        pkgs:
+        let
+          packages = self.packages.${pkgs.stdenv.hostPlatform.system};
+        in
+        builtins.mapAttrs (_: pkg: {
           type = "app";
-          program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.waza}/bin/waza";
-          meta.description = "Run the Waza CLI";
-        };
-        default = waza;
-      });
+          program = "${pkg}/bin/${pkg.meta.mainProgram}";
+          meta.description = pkg.meta.description;
+        }) packages
+      );
 
-      overlays.default = final: _prev: {
-        waza = final.callPackage ./package.nix { };
-      };
+      overlays.default = final: _prev: import ./packages.nix final;
 
-      checks = forAllSystems (pkgs: {
-        build = self.packages.${pkgs.stdenv.hostPlatform.system}.waza;
-        pre-commit = preCommitFor pkgs;
-      });
+      checks = forAllSystems (
+        pkgs:
+        builtins.removeAttrs self.packages.${pkgs.stdenv.hostPlatform.system} [ "default" ]
+        // {
+          pre-commit = preCommitFor pkgs;
+        }
+      );
 
       devShells = forAllSystems (
         pkgs:
