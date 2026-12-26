@@ -1,28 +1,28 @@
 # Contributing
 
-## 1. Repository settings
+Run `nix develop` to install pre-commit hooks. Stage new files before running
+Nix checks. Review and stage formatter changes.
 
-[reco.yaml](reco.yaml) declares the GitHub repository settings. Merging a change
-to this file does not apply it.
+- `nix fmt` formats Nix, shell and Markdown files.
+- `nix flake check` runs the checks and builds all packages.
+- After changing workflow dependencies, run `nix run .#gh-actions-lock`
+  and commit the updated lockfile.
 
-After merging a settings change, run the following from the updated main
-branch with an authenticated GitHub account:
+CI tests CLI entry points
+on Linux. The updater verifies release hashes for all supported systems;
+macOS runtime checks are local.
+
+From the repository root, run `nix run .#update -- reco` to refresh one pin,
+`nix run .#scan` to check npm downloads and `nix run .#smoke` to test CLIs.
+CI repeats the scan hourly on the default branch.
+
+For manual npm updates, edit the exact version in `npm/<package>/package.json`
+and regenerate the lockfile in that directory:
 
 ```sh
-nix run .#reco -- plan
-nix run .#reco -- apply
-nix run .#reco -- plan --detailed-exitcode
+cutoff="$(date -u -d '3 days ago' +%FT%TZ)"
+npm install --package-lock-only --ignore-scripts --before="$cutoff"
 ```
 
-Review the plan before applying. The final check must return 0.
-
-Use `plan --detailed-exitcode` to check for drift at any time:
-
-- 0: settings match.
-- 1: error.
-- 2: settings differ.
-
-If you change a setting on GitHub, update `reco.yaml` to match it.
-
-CI does not check for drift. A required check would block intentional settings
-changes, and the default GitHub Actions token lacks Administration access.
+Use GNU date or supply an ISO 8601 timestamp. Review lockfile changes before
+merging. The overlay does not install npm packages during home activation.
