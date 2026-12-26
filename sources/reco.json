@@ -1,0 +1,17 @@
+{
+  "version": "0.4.5",
+  "assets": {
+    "aarch64-darwin": {
+      "asset": "reco_0.4.5_darwin_arm64",
+      "hash": "sha256-+l70ftxXcCsyJxJ7wVLUBQyGZ++keOfzFoCLj8f1Keg="
+    },
+    "aarch64-linux": {
+      "asset": "reco_0.4.5_linux_arm64",
+      "hash": "sha256-KhZNdDN8mx22Yzou55RUQqgZLEAHlJMBrrpkQKrwlAY="
+    },
+    "x86_64-linux": {
+      "asset": "reco_0.4.5_linux_amd64",
+      "hash": "sha256-fUrzdw3aQ/bWokl6FOfXiUve1Ju2zKBhQ4IJwhv/BoQ="
+    }
+  }
+}

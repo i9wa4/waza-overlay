@@ -1,6 +1,6 @@
 name: CI
 
-# Builds and smoke-tests the Waza package on Linux and macOS.
+# Builds and smoke-tests the packages on Linux and macOS.
 # workflow_dispatch lets the update workflow start this workflow on its own
 # branch: events created with the default GITHUB_TOKEN do not start other
 # workflows, except workflow_dispatch and repository_dispatch.
@@ -30,14 +30,24 @@ jobs:
       - uses: cachix/install-nix-action@v32.1.0
       - name: Flake check
         run: nix flake check --print-build-logs
-      - name: Build
-        run: nix build .#waza --print-build-logs
       - name: Smoke test
         run: |
-          expected="$(jq -r .version source.json)"
-          output="$(nix run .#waza -- --version)"
-          echo "$output"
-          case "$output" in
-            *"$expected"*) ;;
-            *) echo "version output does not contain $expected" >&2; exit 1 ;;
-          esac
+          for package in waza databricks-cli reco terraform; do
+            expected="$(jq -r .version "sources/$package.json")"
+            output="$(nix run ".#$package" -- --version)"
+            echo "$output"
+            case "$output" in
+              *"$expected"*) ;;
+              *) echo "$package version output does not contain $expected" >&2; exit 1 ;;
+            esac
+          done
+          nix run .#cf -- --version
+          nix run .#vde-layout -- --help
+          nix run .#vde-monitor -- --help
+          for package in cf vde-monitor; do
+            out="$(nix build ".#$package" --no-link --print-out-paths)"
+            case "$package" in
+              cf) test -x "$out/bin/cloudflare" ;;
+              vde-monitor) test -x "$out/bin/vde-monitor-hook" ;;
+            esac
+          done

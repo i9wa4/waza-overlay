@@ -1,0 +1,17 @@
+{
+  "version": "1.17.3",
+  "assets": {
+    "aarch64-darwin": {
+      "asset": "terraform_1.17.3_darwin_arm64.zip",
+      "hash": "sha256-HsgYaU9JBaAW802vEx6m6KBY0cj7Ax7KO2OhnR8i0YQ="
+    },
+    "aarch64-linux": {
+      "asset": "terraform_1.17.3_linux_arm64.zip",
+      "hash": "sha256-93bHm/2KucLd7zaiosJ7i0T5zQq1b35s4eOeWISphds="
+    },
+    "x86_64-linux": {
+      "asset": "terraform_1.17.3_linux_amd64.zip",
+      "hash": "sha256-wCDaPiuearFIQRkDS/5CM6orFmn8EOJFXt3tAgzNBRA="
+    }
+  }
+}

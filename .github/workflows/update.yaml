@@ -1,26 +1,25 @@
-name: Update Waza
+name: Update releases
 
-# Weekly check (Monday 00:17 UTC, 09:17 JST) for a new stable Waza release.
-# When one exists, this workflow verifies the hashes, opens a pull request with
-# the default GITHUB_TOKEN, and starts the CI workflow on the pull request
-# branch with workflow_dispatch, because events created with GITHUB_TOKEN do
-# not start other workflows. No personal access token and no GitHub App are
-# used.
+# Check stable upstream releases daily and open an independent PR per package.
 on:
   schedule:
-    - cron: "17 0 * * 1"
+    - cron: "17 0 * * *"
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: update-waza
+  group: update-releases
   cancel-in-progress: false
 
 jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [waza, databricks-cli, reco, terraform]
     permissions:
       contents: write
       pull-requests: write
@@ -34,15 +33,17 @@ jobs:
         id: update
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/update-waza.sh
+          PACKAGE: ${{ matrix.package }}
+        run: scripts/update-release.sh "$PACKAGE"
       - name: Open or reuse the update pull request
         id: pr
         if: steps.update.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.update.outputs.version }}
+          PACKAGE: ${{ matrix.package }}
         run: |
-          branch="update-waza-v${VERSION}"
+          branch="update-${PACKAGE}-v${VERSION}"
           open="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq 'length')"
           if [ "$open" != "0" ]; then
             echo "A pull request for $branch is already open; nothing to do."
@@ -50,15 +51,21 @@ jobs:
             exit 0
           fi
           git switch -c "$branch"
-          git add source.json
+          git add "sources/$PACKAGE.json"
           git -c user.name="github-actions[bot]" \
             -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "chore: update waza to v${VERSION}"
+            commit -m "chore: update ${PACKAGE} to v${VERSION}"
           gh auth setup-git
           git push origin "HEAD:refs/heads/${branch}"
+          case "$PACKAGE" in
+            waza) repo=microsoft/waza ;;
+            databricks-cli) repo=databricks/cli ;;
+            reco) repo=tmknom/reco ;;
+            terraform) repo=hashicorp/terraform ;;
+          esac
           gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
-            --title "chore: update waza to v${VERSION}" \
-            --body "Automated update to https://github.com/microsoft/waza/releases/tag/v${VERSION}. The hashes were compared against the release's checksums.txt, the digests GitHub reports for the assets, and the downloaded binaries before this pull request was opened."
+            --title "chore: update ${PACKAGE} to v${VERSION}" \
+            --body "Automated update to https://github.com/${repo}/releases/tag/v${VERSION}. Upstream checksums and downloads verified (GitHub asset digests or HashiCorp signature)."
           echo "opened=true" >>"$GITHUB_OUTPUT"
           echo "branch=$branch" >>"$GITHUB_OUTPUT"
       - name: Start CI on the update branch
@@ -68,7 +75,8 @@ jobs:
           BRANCH: ${{ steps.pr.outputs.branch }}
         run: gh workflow run ci.yaml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
       - name: Ask for auto-merge
-        if: steps.pr.outputs.opened == 'true'
+        # Terraform release updates always require a human review.
+        if: steps.pr.outputs.opened == 'true' && matrix.package != 'terraform'
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ steps.pr.outputs.branch }}
